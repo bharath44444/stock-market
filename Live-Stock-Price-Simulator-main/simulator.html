@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Stock Market Simulator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f0f2f5; color: #333; margin: 0; padding: 20px; }
+        header { text-align: center; margin-bottom: 20px; }
+        .container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1200px; margin: auto; }
+        .market-section, .portfolio-section { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: middle; }
+        th { background-color: #f4f4f4; }
+        .positive { color: green; }
+        .negative { color: red; }
+        button { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; color: white; margin-left: 5px; }
+        .buy-btn { background-color: #28a745; }
+        .sell-btn { background-color: #dc3545; }
+        #message-box { margin-top: 15px; padding: 10px; border-radius: 5px; font-weight: bold; text-align: center; }
+        .quantity-input { width: 60px; padding: 6px; border-radius: 4px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Indian Stock Market Simulator</h1>
+    </header>
+    <div class="container">
+        <div class="market-section">
+            <h2>Available Stocks</h2>
+            <table id="stock-market">
+                <thead><tr><th>Company</th><th>Symbol</th><th>Price</th><th>Action</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="portfolio-section">
+            <h2>Your Portfolio</h2>
+            <p>Balance: <span id="balance">₹1,000,000.00</span></p>
+            <table id="portfolio">
+                <thead><tr><th>Company</th><th>Shares</th><th>Avg. Buy Price</th><th>Current Value</th><th>Action</th></tr></thead>
+                <tbody></tbody>
+            </table>
+            <div id="message-box"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const stockMarketBody = document.querySelector('#stock-market tbody');
+            const portfolioBody = document.querySelector('#portfolio tbody');
+            const balanceSpan = document.getElementById('balance');
+            const messageBox = document.getElementById('message-box');
+            let userBalance = 1000000;
+            let stocks = [
+                { name: 'Reliance Industries', symbol: 'RELIANCE', price: 2850.00 }, { name: 'Tata Consultancy', symbol: 'TCS', price: 3850.00 },
+                { name: 'HDFC Bank', symbol: 'HDFCBANK', price: 1550.00 }, { name: 'Infosys', symbol: 'INFY', price: 1620.00 },
+                { name: 'ICICI Bank', symbol: 'ICICIBANK', price: 1100.00 }, { name: 'Hindustan Unilever', symbol: 'HINDUNILVR', price: 2500.00 },
+                { name: 'State Bank of India', symbol: 'SBIN', price: 650.00 }, { name: 'Bharti Airtel', symbol: 'BHARTIARTL', price: 950.00 },
+                { name: 'ITC', symbol: 'ITC', price: 440.00 }, { name: 'Larsen & Toubro', symbol: 'LT', price: 3000.00 },
+                { name: 'Bajaj Finance', symbol: 'BAJFINANCE', price: 7200.00 }, { name: 'Asian Paints', symbol: 'ASIANPAINT', price: 3300.00 },
+                { name: 'Maruti Suzuki', symbol: 'MARUTI', price: 10500.00 }, { name: 'Titan Company', symbol: 'TITAN', price: 3400.00 }
+            ];
+            let portfolio = [];
+
+            function renderMarket() {
+                stockMarketBody.innerHTML = stocks.map((stock, index) => `
+                    <tr>
+                        <td>${stock.name}</td><td>${stock.symbol}</td><td class="price" id="price-${stock.symbol}">₹${stock.price.toFixed(2)}</td>
+                        <td><input type="number" class="quantity-input buy-input" value="1" min="1" data-index="${index}"><button class="buy-btn" data-index="${index}">Buy</button></td>
+                    </tr>`).join('');
+            }
+            function renderPortfolio() {
+                balanceSpan.textContent = `₹${userBalance.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                portfolioBody.innerHTML = portfolio.map((stock, index) => {
+                    const totalValue = stock.shares * stock.price; const avgBuyPrice = stock.totalCost / stock.shares;
+                    return `<tr>
+                        <td>${stock.name}</td><td>${stock.shares}</td><td>₹${avgBuyPrice.toFixed(2)}</td>
+                        <td>₹${totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td><input type="number" class="quantity-input sell-input" value="1" min="1" max="${stock.shares}" data-index="${index}"><button class="sell-btn" data-index="${index}">Sell</button></td>
+                    </tr>`;
+                }).join('');
+            }
+            function updateStockPrices() {
+                stocks.forEach(stock => {
+                    stock.price += (Math.random() - 0.5) * (stock.price * 0.05);
+                    const el = document.getElementById(`price-${stock.symbol}`);
+                    if (el) { el.textContent = `₹${stock.price.toFixed(2)}`; el.className = `price ${(stock.price > stock.price ? 'positive' : 'negative')}`; }
+                });
+                portfolio.forEach(owned => { const market = stocks.find(s => s.symbol === owned.symbol); if (market) owned.price = market.price; });
+                renderPortfolio();
+            }
+            stockMarketBody.addEventListener('click', e => {
+                if (!e.target.classList.contains('buy-btn')) return;
+                const i = e.target.dataset.index, stock = stocks[i], input = document.querySelector(`.buy-input[data-index="${i}"]`), shares = parseInt(input.value), cost = stock.price * shares;
+                if (isNaN(shares) || shares <= 0) return alert("Enter valid shares.");
+                if (userBalance < cost) return alert("Insufficient funds.");
+                userBalance -= cost; let pStock = portfolio.find(s => s.symbol === stock.symbol);
+                if (pStock) { pStock.shares += shares; pStock.totalCost += cost; } else portfolio.push({ ...stock, shares, totalCost: cost });
+                renderPortfolio();
+            });
+            portfolioBody.addEventListener('click', e => {
+                if (!e.target.classList.contains('sell-btn')) return;
+                const i = e.target.dataset.index, stock = portfolio[i], input = document.querySelector(`.sell-input[data-index="${i}"]`), shares = parseInt(input.value);
+                if (isNaN(shares) || shares <= 0) return alert("Enter valid shares.");
+                if (shares > stock.shares) return alert("Not enough shares.");
+                const avgBuy = stock.totalCost / stock.shares, sellVal = stock.price * shares, costSold = avgBuy * shares, pnl = sellVal - costSold;
+                userBalance += sellVal; stock.shares -= shares; stock.totalCost -= costSold;
+                messageBox.textContent = `Sold ${shares} of ${stock.name}. ` + (pnl >= 0 ? `PROFIT: ₹${pnl.toFixed(2)}` : `LOSS: ₹${Math.abs(pnl).toFixed(2)}`);
+                messageBox.style.color = pnl >= 0 ? 'green' : 'red';
+                if (stock.shares === 0) portfolio.splice(i, 1);
+                renderPortfolio();
+            });
+            renderMarket(); renderPortfolio(); setInterval(updateStockPrices, 3000);
+        });
+    </script>
+</body>
+</html>
